@@ -1,0 +1,62 @@
+# Render Blueprint for the TeamFlow API.
+#
+# Production build/start commands and the required environment variables live
+# here instead of only in the Render dashboard, so the service can't keep
+# running `npm run dev` (tsx watch src/index.ts) in production.
+#
+# This file does nothing until the service is managed by a Blueprint. See
+# "Adopting this file" at the bottom.
+
+services:
+  - type: web
+    runtime: node
+    # Must match the existing service's name exactly, otherwise the Blueprint
+    # creates a second service and the old one keeps its `npm run dev` start
+    # command.
+    name: in-house-slack-be
+    branch: main
+    # Render resets options omitted here to platform defaults, so these must
+    # mirror the service's current settings (Settings -> Instance Type/Region).
+    plan: free
+    region: oregon
+
+    # `--include=dev` is required: NODE_ENV=production (below) makes npm skip
+    # devDependencies by default, and tsc is one of them.
+    buildCommand: npm install --include=dev && tsc -p tsconfig.build.json
+    # `npm start` -> `node dist/index.js` (the tsc output). Never `npm run dev`.
+    startCommand: npm start
+
+    # /api/health answers 503 while Mongo is unreachable, so a deploy only goes
+    # live once the database connection actually works.
+    healthCheckPath: /api/health
+
+    envVars:
+      # Required by src/config.ts. PORT is deliberately not listed: Render
+      # injects it (10000 by default) and the app reads it from the environment.
+      - key: NODE_ENV
+        value: production
+      - key: MONGO_URL
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: JWT_REFRESH_SECRET
+        sync: false
+      - key: CLIENT_URL
+        sync: false
+      # Optional tuning vars (ACCESS_TOKEN_TTL, REFRESH_TOKEN_TTL,
+      # REFRESH_GRACE_MS, AUTH_RATE_MAX, RESET_TOKEN_TTL_MS) are omitted on
+      # purpose: the app defaults are correct for production.
+
+# Adopting this file
+# ------------------
+# 1. Confirm `name`, `plan` and `region` above match the existing service.
+# 2. Render Dashboard -> New -> Blueprint -> select this repo and branch.
+# 3. `sync: false` values are prompted for on first creation only; they are
+#    ignored on later syncs. For an already-running service, Render keeps the
+#    env var values it already has (they are preserved, not reset).
+# 4. Render treats a matching name as a *new* resource by default and appends
+#    a suffix (duplicate service). Choose the "adopt existing resources"
+#    option instead -- Dashboard Blueprint form, or `--existing-resources
+#    adopt` with `render blueprints create`.
+# 5. After the first sync, dashboard edits to buildCommand/startCommand/envVars
+#    named in this file are overwritten by the next sync; change them here.
