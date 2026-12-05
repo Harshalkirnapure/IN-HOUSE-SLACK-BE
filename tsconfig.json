@@ -17,7 +17,11 @@
     "outDir": "dist",
     "rootDir": "src",
     "types": ["node"],
-    "declaration": false
+    "declaration": false,
+    "baseUrl": ".",
+    "paths": {
+      "@teamflow/shared": ["src/shared/index.ts"]
+    }
   },
   "include": ["src"]
 }

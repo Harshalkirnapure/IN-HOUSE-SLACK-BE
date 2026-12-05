@@ -1,11 +1,6 @@
-# Dependency directories
-node_modules/
+# # Dependency directories
+# node_modules/
 
 # Environment variables
 .env
 
-# Logs
-logs/
-*.log
-
-dist/
